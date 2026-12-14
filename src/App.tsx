@@ -21,6 +21,7 @@ const Keys = lazy(() => import('./pages/Keys'))
 const Models = lazy(() => import('./pages/Models'))
 const FreeTokens = lazy(() => import('./pages/FreeTokens'))
 const Home = lazy(() => import('./pages/Home'))
+const Preferences = lazy(() => import('./pages/Preferences'))
 const QuickStart = lazy(() => import('./pages/QuickStart'))
 const Integrations = lazy(() => import('./pages/Integrations'))
 const Usage = lazy(() => import('./pages/Usage'))
@@ -76,6 +77,7 @@ export default function App() {
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route path="dashboard" element={<Navigate to="/home" replace />} />
         <Route path="home" element={<Home />} />
+        <Route path="preferences" element={<Preferences />} />
         <Route path="keys" element={<Keys />} />
         <Route path="billing" element={<Credits />} />
         <Route path="packages" element={<Packages />} />
