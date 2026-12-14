@@ -7,12 +7,17 @@ import { post, type FreePeriod } from '../lib/api'
 import { formatBalance, formatCompact, formatUsd } from '../lib/format'
 import { DIALOG_FIT, DialogShell, ErrorBanner, useToast } from './ui'
 
-/** Billing header button: redeem a coupon / voucher code for credit. */
-export function RedeemDialog() {
+/**
+ * Redeem a coupon / voucher code for credit. By default it brings its own button; pass `controlled` to open it from
+ * somewhere else (the account menu), in which case no button is drawn.
+ */
+export function RedeemDialog({ controlled }: { controlled?: { open: boolean; onOpenChange: (open: boolean) => void } } = {}) {
   const { t } = useI18n()
   const toast = useToast()
   const qc = useQueryClient()
-  const [open, setOpen] = useState(false)
+  const [innerOpen, setInnerOpen] = useState(false)
+  const open = controlled ? controlled.open : innerOpen
+  const setOpen = controlled ? controlled.onOpenChange : setInnerOpen
   const [code, setCode] = useState('')
   const redeem = useMutation({
     // A coupon adds credit; a free token package code unlocks its tokens.
@@ -42,7 +47,7 @@ export function RedeemDialog() {
         }
       }}
     >
-      <Dialog.Trigger render={(p) => <Button {...p} variant="secondary" icon={<TicketIcon />}>{t('redeem.button')}</Button>} />
+      {!controlled && <Dialog.Trigger render={(p) => <Button {...p} variant="secondary" icon={<TicketIcon />}>{t('redeem.button')}</Button>} />}
       <Dialog className={DIALOG_FIT} size="sm">
         <DialogShell
           title={t('redeem.title')}
