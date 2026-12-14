@@ -111,7 +111,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         else setVerifyEmail(step.verifyEmail)
         return
       }
-      navigate((location.state as { from?: string } | null)?.from ?? '/quickstart', { replace: true })
+      navigate((location.state as { from?: string } | null)?.from ?? '/home', { replace: true })
     } catch (err) {
       setError(err)
       // Turnstile tokens are single-use.
@@ -135,7 +135,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               challenge={challenge}
               onSession={(token) => {
                 acceptToken(token)
-                navigate((location.state as { from?: string } | null)?.from ?? '/quickstart', { replace: true })
+                navigate((location.state as { from?: string } | null)?.from ?? '/home', { replace: true })
               }}
             />
           </LayerCard.Primary>
@@ -264,7 +264,7 @@ export function AuthCallback() {
     )
   }
   if (!token) return <Navigate to="/login?error=google_failed" replace />
-  if (me) return <Navigate to="/quickstart" replace />
+  if (me) return <Navigate to="/home" replace />
   // The token was rejected by /me (e.g. expired); send the user back to try again.
   if (accepted && !loading) return <Navigate to="/login?error=google_failed" replace />
   return (

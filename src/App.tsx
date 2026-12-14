@@ -20,6 +20,7 @@ const Packages = lazy(() => import('./pages/Packages'))
 const Keys = lazy(() => import('./pages/Keys'))
 const Models = lazy(() => import('./pages/Models'))
 const FreeTokens = lazy(() => import('./pages/FreeTokens'))
+const Home = lazy(() => import('./pages/Home'))
 const QuickStart = lazy(() => import('./pages/QuickStart'))
 const Integrations = lazy(() => import('./pages/Integrations'))
 const Usage = lazy(() => import('./pages/Usage'))
@@ -45,7 +46,7 @@ function FullPageLoader() {
 function RootRedirect() {
   const { me, loading } = useAuth()
   if (loading) return <FullPageLoader />
-  return <Navigate to={me ? '/quickstart' : '/login'} replace />
+  return <Navigate to={me ? '/home' : '/login'} replace />
 }
 
 /** Login and register are for signed-out visitors only. */
@@ -53,7 +54,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoader />
-  if (me) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/quickstart'} replace />
+  if (me) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/home'} replace />
   return children
 }
 
@@ -73,7 +74,8 @@ export default function App() {
         <Route path="accept-invite" element={<AcceptInvite />} />
       </Route>
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
-        <Route path="dashboard" element={<Navigate to="/quickstart" replace />} />
+        <Route path="dashboard" element={<Navigate to="/home" replace />} />
+        <Route path="home" element={<Home />} />
         <Route path="keys" element={<Keys />} />
         <Route path="billing" element={<Credits />} />
         <Route path="packages" element={<Packages />} />

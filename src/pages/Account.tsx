@@ -52,7 +52,7 @@ export function CheckEmail({ email, onBack }: { email: string; onBack?: () => vo
       const res = await post<{ token?: string; approval_pending?: boolean }>('/auth/verify-email', { email, code })
       if (res.token) {
         acceptToken(res.token)
-        navigate('/quickstart', { replace: true })
+        navigate('/home', { replace: true })
       } else navigate(res.approval_pending ? '/login?pending=1' : '/login', { replace: true })
     } catch (err) {
       setError(err)
@@ -135,7 +135,7 @@ export function VerifyEmail() {
       .then((res) => {
         if (res.token) {
           acceptToken(res.token)
-          navigate('/quickstart', { replace: true })
+          navigate('/home', { replace: true })
         } else navigate(res.approval_pending ? '/login?pending=1' : '/login?verified=1', { replace: true })
       })
       .catch(setError)
@@ -282,7 +282,7 @@ export function AcceptInvite() {
       const res = await post<{ token?: string }>('/auth/accept-invite', { token, password, name: name.trim() || undefined })
       if (res.token) {
         acceptToken(res.token)
-        navigate('/quickstart', { replace: true })
+        navigate('/home', { replace: true })
       } else navigate('/login', { replace: true })
     } catch (err) {
       setError(err)
