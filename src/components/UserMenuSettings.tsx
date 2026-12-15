@@ -1,13 +1,16 @@
+import { useAuth } from '../lib/auth'
+import { nameOf } from '../lib/displayName'
 import { Button } from '@cloudflare/kumo'
-import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeSlashIcon, LockSimpleIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeSlashIcon, LockSimpleIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { useI18n } from '../i18n'
+import { useI18n, type MessageKey } from '../i18n'
 import { useUserMenuAvailable } from '../lib/useUserMenuAvailable'
 import {
   LOCKED_USER_ITEMS,
-  ORDER_ITEMS,
+  applyUserMenuPreset,
+  matchesUserMenuPreset,
+  type UserMenuPresetId,
   addUserMenuItem,
-  isDefaultHidden,
   moveUserMenuItem,
   resetUserMenuEntries,
   restoreUserMenu,
@@ -21,7 +24,15 @@ import {
   type UserMenuItem,
 } from '../lib/userMenuPrefs'
 import { EditorNotices } from './EditorNotices'
+import { FoldSection } from './FoldSection'
+import { PresetBar } from './PresetBar'
 import { USER_FIXED, USER_LINKS } from './userMenuMeta'
+
+const PRESETS: { id: UserMenuPresetId; label: MessageKey; desc: MessageKey }[] = [
+  { id: 'default', label: 'menued.presetDefault', desc: 'usermenuset.presetDefaultDesc' },
+  { id: 'compact', label: 'menued.presetCompact', desc: 'usermenuset.presetCompactDesc' },
+  { id: 'developer', label: 'menued.presetDeveloper', desc: 'usermenuset.presetDeveloperDesc' },
+]
 
 /**
  * The account-menu half of the menu editor: which entries the popup under the avatar shows, and their order.
@@ -29,12 +40,12 @@ import { USER_FIXED, USER_LINKS } from './userMenuMeta'
  */
 export function AccountMenuEditor() {
   const { t } = useI18n()
+  const { me } = useAuth()
   const hidden = useHiddenUserMenuItems()
   const order = useUserMenuOrder()
   const available = useUserMenuAvailable()
   const [undo, setUndo] = useState<(() => void) | null>(null)
   const [adding, setAdding] = useState(false)
-  const dirty = !isDefaultHidden(hidden) || order.some((id, i) => id !== ORDER_ITEMS[i])
   const meta = (id: UserMenuItem) => (id in USER_LINKS ? USER_LINKS[id as LinkItem] : USER_FIXED[id as keyof typeof USER_FIXED])
 
   const eye = (id: UserMenuItem, name: string) => {
@@ -56,8 +67,19 @@ export function AccountMenuEditor() {
   const headerLabel = t(headerAllHidden ? 'usermenuset.showHeader' : 'usermenuset.hideHeader')
   // The list holds only what is in the menu; everything else waits behind the Add button.
   const inMenu = order.filter((id) => available(id) && !hidden.includes(id))
-  const addable = order.filter((id) => available(id) && hidden.includes(id))
+  // Appearance is the entry people look for most, so it leads the list; the rest keep the menu's order.
+  const addable = order
+    .filter((id) => available(id) && hidden.includes(id))
+    .sort((x, y) => Number(y === 'appearance') - Number(x === 'appearance'))
   const isInMenu = (id: OrderItem) => available(id) && !hidden.includes(id)
+
+  const activePreset = PRESETS.find((p) => matchesUserMenuPreset(p.id, hidden, order))
+  const applyPreset = (id: UserMenuPresetId) => {
+    if (matchesUserMenuPreset(id, hidden, order)) return
+    const before = snapshotUserMenu()
+    applyUserMenuPreset(id)
+    setUndo(() => () => restoreUserMenu(before))
+  }
 
   const reset = () => {
     const before = snapshotUserMenu()
@@ -70,8 +92,13 @@ export function AccountMenuEditor() {
       <EditorNotices onUndo={undo ? () => { undo(); setUndo(null) } : null} />
       <p className="mb-4 text-sm text-kumo-subtle">{t('usermenuset.desc')}</p>
 
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium tracking-wide text-kumo-subtle uppercase">{t('usermenuset.header')}</p>
+      <PresetBar presets={PRESETS} active={activePreset?.id} onApply={applyPreset} onReset={reset} />
+
+      <FoldSection
+        className="mb-3"
+        title={t('usermenuset.header')}
+        count={t('menued.sectionCount', { shown: headerIds.filter((id) => !hidden.includes(id)).length, total: headerIds.length })}
+        actions={
         <Button
           type="button"
           variant="ghost"
@@ -83,8 +110,9 @@ export function AccountMenuEditor() {
           aria-pressed={!headerAllHidden}
           onClick={() => setUserMenuItemsHidden([...headerIds], !headerAllHidden)}
         />
-      </div>
-      <ul className="mb-5 divide-y divide-kumo-hairline rounded-lg border border-kumo-line">
+        }
+      >
+      <ul className="divide-y divide-kumo-hairline">
         {headerIds.map((id) => {
           const m = USER_FIXED[id]
           const off = hidden.includes(id)
@@ -92,15 +120,25 @@ export function AccountMenuEditor() {
           return (
             <li key={id} className={`flex items-center gap-2 px-3 py-1.5 ${off ? 'opacity-70' : ''}`}>
               <m.icon className={`shrink-0 text-lg ${off ? 'text-kumo-inactive' : 'text-kumo-subtle'}`} />
-              <span className={`min-w-0 flex-1 truncate text-sm ${off ? 'text-kumo-subtle line-through' : 'text-kumo-strong'}`}>{name}</span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm ${off ? 'text-kumo-subtle line-through' : 'text-kumo-strong'}`}>{name}</span>
+                {id === 'balance' && <span className="block text-xs text-kumo-subtle">{t(off ? 'usermenuset.balanceInBar' : 'usermenuset.balanceInMenu')}</span>}
+                {id === 'name' && !nameOf(me) && <span className="block text-xs text-kumo-subtle">{t('usermenuset.nameEmpty')}</span>}
+              </span>
               {eye(id, name)}
             </li>
           )
         })}
       </ul>
+      </FoldSection>
 
-      <p className="mb-2 text-xs font-medium tracking-wide text-kumo-subtle uppercase">{t('usermenuset.entries')}</p>
-      <ul className="mb-3 divide-y divide-kumo-hairline rounded-lg border border-kumo-line">
+      <FoldSection
+        className="mb-3"
+        defaultOpen
+        title={t('usermenuset.entries')}
+        count={t('menued.sectionCount', { shown: inMenu.length, total: order.filter((id) => available(id)).length })}
+      >
+      <ul className="divide-y divide-kumo-hairline">
         {inMenu.map((id: OrderItem, i) => {
           const m = meta(id)
           const name = t(m.label)
@@ -123,7 +161,7 @@ export function AccountMenuEditor() {
         })}
       </ul>
 
-      <div className="mb-5">
+      <div className="border-t border-kumo-hairline p-2">
         <Button
           type="button"
           variant="secondary"
@@ -155,16 +193,17 @@ export function AccountMenuEditor() {
         )}
       </div>
 
-      <p className="mb-2 text-xs font-medium tracking-wide text-kumo-subtle uppercase">{t('usermenuset.fixed')}</p>
-      <ul className="mb-5 rounded-lg border border-kumo-line">
+      </FoldSection>
+
+      <FoldSection defaultOpen title={t('usermenuset.fixed')} count={t('menued.sectionCount', { shown: 1, total: 1 })}>
+      <ul>
         <li className="flex items-center gap-2 px-3 py-1.5">
           <SignOut.icon className="shrink-0 text-lg text-kumo-subtle" />
           <span className="min-w-0 flex-1 truncate text-sm text-kumo-strong">{t(SignOut.label)}</span>
           {eye('signout', t(SignOut.label))}
         </li>
       </ul>
-
-      <Button type="button" variant="secondary" icon={<ArrowCounterClockwiseIcon />} disabled={!dirty} onClick={reset}>{t('menuset.reset')}</Button>
+      </FoldSection>
     </div>
   )
 }

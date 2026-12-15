@@ -1,3 +1,4 @@
+import { nameOf } from '../lib/displayName'
 import { Button, LinkButton, Switch, Text } from '@cloudflare/kumo'
 import {
   ArrowCounterClockwiseIcon,
@@ -6,12 +7,10 @@ import {
   MoonIcon,
   SquaresFourIcon,
   SunIcon,
-  TrashIcon,
 } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { LowBalanceAlertButton } from '../components/LowBalanceAlert'
 import { useSidebarSettings } from '../components/Layout'
-import { HomeLayoutDialog } from '../components/home/HomeLayoutDialog'
 import { MenuEditorDialog } from '../components/MenuEditor'
 import { PrefButton, PrefGroup } from '../components/PrefControls'
 import { PageHeader, Panel, useToast } from '../components/ui'
@@ -27,7 +26,8 @@ import {
   useMenuPrefs,
   useShortcutsVisible,
 } from '../lib/menuPrefs'
-import { clearHistory, useNotificationStore } from '../lib/notifications'
+import { isDefaultLayout, resetHomeLayout, useHomeLayout } from '../lib/homeLayout'
+import { resetShortcutFavourites, useShortcutFavourites } from '../lib/shortcutFavourites'
 import { useColorMode, type ThemePref } from '../lib/theme'
 import { ORDER_ITEMS, isDefaultHidden, resetUserMenu, setUserLabel, useHiddenUserMenuItems, useUserLabel, useUserMenuOrder } from '../lib/userMenuPrefs'
 
@@ -98,30 +98,34 @@ export default function Preferences() {
   const { pref, setPref } = useColorMode()
   const { style, setStyle, hidden, setHidden, available, isMobile } = useSidebarSettings()
   const menuPrefs = useMenuPrefs()
-  const history = useNotificationStore(me?.id)
   const arrangeButton = useArrangeButtonVisible()
   const shortcuts = useShortcutsVisible()
   const hiddenUserItems = useHiddenUserMenuItems()
   const userLabel = useUserLabel()
   const menuOrder = useUserMenuOrder()
+  const homeLayout = useHomeLayout()
+  const shortcutFavourites = useShortcutFavourites()
   const customised =
     style !== 'full' || hidden || hasMenuPrefs(menuPrefs) || !arrangeButton || !shortcuts || !isDefaultHidden(hiddenUserItems) ||
-    menuOrder.some((id, i) => id !== ORDER_ITEMS[i]) || userLabel !== 'account'
+    menuOrder.some((id, i) => id !== ORDER_ITEMS[i]) || userLabel !== 'account' || !isDefaultLayout(homeLayout) || shortcutFavourites !== null
 
   const resetAll = () => {
     resetMenuPrefs()
     setArrangeButtonVisible(true)
     setShortcutsVisible(true)
     resetUserMenu()
+    resetHomeLayout()
+    resetShortcutFavourites()
     setStyle('full') // also brings the sidebar back
     setHidden(false)
     toast.success(t('pref.resetDone'))
   }
 
-  const initial = (me?.name || me?.email || '?').charAt(0).toUpperCase()
+  const fullName = nameOf(me)
+  const initial = (fullName || me?.email || '?').charAt(0).toUpperCase()
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader title={t('nav.preferences')} description={t('pref.subtitle')} />
 
       <Panel title={t('pref.tab.account')}>
@@ -129,8 +133,8 @@ export default function Preferences() {
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-kumo-brand text-lg font-semibold text-white">{initial}</span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-kumo-strong">{me?.name || me?.email}</p>
-              <p className="truncate text-sm text-kumo-subtle">{me?.email}</p>
+              <p className="truncate text-sm font-medium text-kumo-strong">{fullName || me?.email}</p>
+              {fullName && <p className="truncate text-sm text-kumo-subtle">{me?.email}</p>}
               {me?.created_at && <p className="text-xs text-kumo-subtle">{t('pref.profileSince', { date: formatDate(me.created_at) })}</p>}
             </div>
           </div>
@@ -167,6 +171,19 @@ export default function Preferences() {
       </Panel>
 
       <>
+        <Panel title={t('pref.homePanel')}>
+          <div className="divide-y divide-kumo-hairline">
+          <Row title={t('pref.homeLayout')} desc={t('pref.homeLayoutDesc')}>
+            <MenuEditorDialog groups={available} initialTab="home" trigger={(p) => <Button {...p} variant="secondary">{t('menued.arrange')}</Button>} />
+          </Row>
+          {!isMobile && (
+            <Row title={t('pref.shortcutFavs')} desc={t('pref.shortcutFavsDesc')}>
+              <MenuEditorDialog groups={available} initialTab="shortcuts" trigger={(p) => <Button {...p} variant="secondary">{t('menued.arrange')}</Button>} />
+            </Row>
+          )}
+          </div>
+        </Panel>
+
         <Panel title={t('pref.sidebarGroup')}>
           <div className="divide-y divide-kumo-hairline">
             {/* The sidebar is a sheet on phones, so these two only mean something on a wider screen. */}
@@ -189,26 +206,17 @@ export default function Preferences() {
             <Row title={t('pref.arrangeButton')} desc={t('pref.arrangeButtonDesc')}>
               <Toggle label={t('pref.arrangeButton')} checked={arrangeButton} onChange={setArrangeButtonVisible} />
             </Row>
-            <Row title={t('pref.shortcuts')} desc={t('pref.shortcutsDesc')}>
-              <Toggle label={t('pref.shortcuts')} checked={shortcuts} onChange={setShortcutsVisible} />
-            </Row>
+            {!isMobile && (
+              <Row title={t('pref.shortcuts')} desc={t('pref.shortcutsDesc')}>
+                <Toggle label={t('pref.shortcuts')} checked={shortcuts} onChange={setShortcutsVisible} />
+              </Row>
+            )}
           </div>
         </Panel>
 
-        <Panel title={t('pref.homePanel')}>
-
-          <Row title={t('pref.homeLayout')} desc={t('pref.homeLayoutDesc')}>
-
-            <HomeLayoutDialog trigger={(p) => <Button {...p} variant="secondary">{t('menued.arrange')}</Button>} />
-
-          </Row>
-
-        </Panel>
-
-
         <Panel title={t('pref.userMenu')}>
           <div className="divide-y divide-kumo-hairline">
-            <Row title={t('pref.userLabel')} desc={t('pref.userLabelDesc')}>
+            <Row title={t('pref.userLabel')} desc={fullName ? t('pref.userLabelDesc') : `${t('pref.userLabelDesc')} ${t('pref.userLabelNoName')}`}>
               <PrefGroup label={t('pref.userLabel')}>
                 <PrefButton active={userLabel === 'account'} label={t('user.account')} onClick={() => setUserLabel('account')}>{t('user.account')}</PrefButton>
                 <PrefButton active={userLabel === 'name'} label={t('pref.labelName')} onClick={() => setUserLabel('name')}>{t('pref.labelName')}</PrefButton>
@@ -226,19 +234,6 @@ export default function Preferences() {
         <div className="divide-y divide-kumo-hairline">
           <Row title={t('pref.lowBalanceTitle')} desc={t('pref.lowBalanceDesc')}>
             <LowBalanceAlertButton />
-          </Row>
-          <Row title={t('pref.historyTitle')} desc={t('pref.historyDesc', { n: history.entries.length })}>
-            <Button
-              variant="secondary-destructive"
-              icon={<TrashIcon />}
-              disabled={history.entries.length === 0}
-              onClick={() => {
-                clearHistory(me?.id)
-                toast.success(t('pref.historyCleared'))
-              }}
-            >
-              {t('pref.historyClear')}
-            </Button>
           </Row>
         </div>
       </Panel>

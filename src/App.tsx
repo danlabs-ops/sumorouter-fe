@@ -10,6 +10,7 @@ import { AuthCallback, Login, Register } from './pages/Auth'
 // Every other page is its own chunk, loaded on first visit: a user never
 // downloads the pages or the chart library they don't open. The sign-in
 // pages above stay in the main bundle, as the first screen of a signed-out visit.
+const Announcements = lazy(() => import('./pages/Announcements'))
 const Affiliate = lazy(() => import('./pages/Affiliate'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Support = lazy(() => import('./pages/Support'))
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="models" element={<Models />} />
         <Route path="affiliate" element={<Affiliate />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="announcements" element={<Announcements />} />
         <Route path="support" element={<Support />} />
         <Route path="support/tickets/:id" element={<SupportTicket />} />
         <Route path="docs" element={<ApiDocs />} />

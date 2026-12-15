@@ -1,12 +1,12 @@
 import { Button, Popover } from '@cloudflare/kumo'
 import { BellIcon, CheckCircleIcon, InfoIcon, WarningCircleIcon, WarningIcon, XIcon } from '@phosphor-icons/react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, type ComponentType, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
-import { api, post, type LiveAnnouncement, type Severity } from '../lib/api'
+import { api, type LiveAnnouncement, type Severity } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatRelative } from '../lib/format'
-import { markCleared, recordSeen, useNotificationStore } from '../lib/notifications'
+import { dropLegacyHistory, markCleared, useNotificationStore } from '../lib/notifications'
 
 const SEVERITY_STYLE: Record<Severity, { box: string; icon: ComponentType<{ className?: string }> }> = {
   info: { box: 'border-kumo-info/40 bg-kumo-info/10', icon: InfoIcon },
@@ -27,7 +27,7 @@ export function AnnouncementBox({ severity, title, body, onDismiss, bar, meta, m
   muted?: boolean
 }) {
   const { t } = useI18n()
-  const { box, icon: Icon } = SEVERITY_STYLE[severity]
+  const { box, icon: Icon } = SEVERITY_STYLE[severity] ?? SEVERITY_STYLE.info
   return (
     <div
       role={severity === 'critical' ? 'alert' : 'status'}
@@ -45,13 +45,12 @@ export function AnnouncementBox({ severity, title, body, onDismiss, bar, meta, m
 }
 
 /**
- * Notices from the admins, shared by the home page and the bell.
- * `items` are the ones not cleared yet; `history` is everything this browser has seen.
- * Clearing marks a notice read here and, when the server allows, dismisses it there too.
- * No server change: the history lives in this browser's storage.
+ * Notices from the admins, shared by the home page, the bell and the announcements page.
+ * `live` is everything the server lists; `items` are the ones not marked read yet.
+ * Marking read only remembers the notice's id in this browser: nothing is dismissed on the server
+ * and no notice text is stored here, so a notice that is no longer listed simply isn't shown.
  */
 export function useAnnouncements() {
-  const qc = useQueryClient()
   const { me } = useAuth()
   const userId = me?.id
   const { data } = useQuery({
@@ -61,45 +60,34 @@ export function useAnnouncements() {
   })
   const store = useNotificationStore(userId)
 
-  // Remember each notice the moment it first arrives, before the user can dismiss it.
   useEffect(() => {
-    if (data) recordSeen(userId, data)
-  }, [data, userId])
-
-  const dismissOnServer = useMutation({
-    mutationFn: (id: string) => post(`/me/announcements/${id}/dismiss`, {}),
-    onMutate: (id) => qc.setQueryData<LiveAnnouncement[]>(['announcements'], (old) => old?.filter((a) => a.id !== id)),
-    onError: () => qc.invalidateQueries({ queryKey: ['announcements'] }),
-  })
+    dropLegacyHistory(userId)
+  }, [userId])
 
   const cleared = new Set(store.cleared)
-  const items = (data ?? []).filter((a) => !cleared.has(a.id))
+  const live = Array.isArray(data) ? data : []
+  const items = live.filter((a) => !cleared.has(a.id))
 
   const clear = (list: LiveAnnouncement[]) => {
     if (!list.length) return
     markCleared(userId, list.map((a) => a.id))
-    // A notice the server won't let us dismiss is just hidden here.
-    list.filter((a) => a.dismissible).forEach((a) => dismissOnServer.mutate(a.id))
   }
 
   return {
     items,
-    history: store.entries,
-    isCleared: (id: string) => cleared.has(id) || !(data ?? []).some((a) => a.id === id),
+    live,
+    isRead: (id: string) => cleared.has(id),
     dismiss: (a: LiveAnnouncement) => clear([a]),
     clearAll: () => clear(items),
   }
 }
 
-/** Header bell: a badge with the number of unread notices, and the notices (and their history) in a popover. */
+/** Header bell: a badge with the number of unread notices, and the unread ones in a popover. Everything else lives on the announcements page. */
 export function NotificationBell() {
   const { t } = useI18n()
-  const { items, history, isCleared, dismiss, clearAll } = useAnnouncements()
-  const [tab, setTab] = useState<'new' | 'history'>('new')
-  const tabClass = (on: boolean) =>
-    `rounded-md px-2.5 py-1 text-xs font-medium ${on ? 'bg-kumo-tint text-kumo-strong' : 'text-kumo-subtle hover:text-kumo-default'}`
+  const { items, dismiss, clearAll } = useAnnouncements()
   return (
-    <Popover.Root onOpenChange={(open) => open && setTab('new')}>
+    <Popover.Root>
       <Popover.Trigger
         render={
           <Button variant="ghost" shape="square" size="sm" aria-label={t('notif.title')} title={t('notif.title')} className="relative">
@@ -113,52 +101,25 @@ export function NotificationBell() {
         }
       />
       <Popover.Content side="bottom" align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-1.5rem))] p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex gap-1" role="tablist" aria-label={t('notif.title')}>
-            <button type="button" role="tab" aria-selected={tab === 'new'} className={tabClass(tab === 'new')} onClick={() => setTab('new')}>
-              {t('notif.new')}{items.length > 0 ? ` (${items.length})` : ''}
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'history'} className={tabClass(tab === 'history')} onClick={() => setTab('history')}>
-              {t('notif.history')}
-            </button>
+        {items.length === 0 ? (
+          <div className="py-4 text-center text-sm text-kumo-subtle">
+            <p>{t('notif.empty')}</p>
+            <Link to="/announcements" className="mt-1 inline-block text-kumo-link hover:underline">{t('notif.viewAll')}</Link>
           </div>
-          {tab === 'new' && items.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={clearAll}>{t('notif.clearAll')}</Button>
-          )}
-        </div>
-
-        {tab === 'new' ? (
-          items.length === 0 ? (
-            <div className="py-4 text-center text-sm text-kumo-subtle">
-              <p>{t('notif.empty')}</p>
-              {history.length > 0 && (
-                <button type="button" className="mt-1 text-kumo-link hover:underline" onClick={() => setTab('history')}>{t('notif.viewHistory')}</button>
-              )}
+        ) : (
+          <>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-kumo-strong">{t('notif.new')} ({items.length})</span>
+              <Button size="sm" variant="ghost" onClick={clearAll}>{t('notif.clearAll')}</Button>
             </div>
-          ) : (
-            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto overscroll-contain">
               {items.map((n) => (
                 <AnnouncementBox key={n.id} severity={n.severity} title={n.title} body={n.body} onDismiss={n.dismissible ? () => dismiss(n) : undefined} />
               ))}
             </div>
-          )
-        ) : history.length === 0 ? (
-          <p className="py-4 text-center text-sm text-kumo-subtle">{t('notif.historyEmpty')}</p>
-        ) : (
-          <>
-            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
-              {history.map((n) => (
-                <AnnouncementBox
-                  key={n.id}
-                  severity={n.severity}
-                  title={n.title}
-                  body={n.body}
-                  muted={isCleared(n.id)}
-                  meta={`${formatRelative(n.seen_at)}${isCleared(n.id) ? ` · ${t('notif.read')}` : ''}`}
-                />
-              ))}
+            <div className="mt-2 border-t border-kumo-hairline pt-2 text-center">
+              <Link to="/announcements" className="text-sm text-kumo-link hover:underline">{t('notif.viewAll')}</Link>
             </div>
-            <p className="mt-2 text-xs text-kumo-subtle">{t('notif.historyNote')}</p>
           </>
         )}
       </Popover.Content>

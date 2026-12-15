@@ -188,19 +188,54 @@ export function moveUserMenuItem(id: OrderItem, dir: -1 | 1, isShown: (id: Order
 }
 
 /**
- * Puts an entry (back) into the menu: it stops being hidden and takes its place right after the last entry that is
- * showing now, so a newly added entry lands at the end of the list rather than wherever its default slot was.
+ * Puts an entry (back) into the menu: it stops being hidden and takes the top place in the entries list,
+ * right above the first entry that is showing now, so what was just added is the first thing in the list.
  */
 export function addUserMenuItem(id: OrderItem, showingNow: readonly OrderItem[]) {
   const rest = readOrder().filter((x) => x !== id)
-  const last = Math.max(-1, ...showingNow.filter((x) => x !== id).map((x) => rest.indexOf(x)))
-  const next = [...rest.slice(0, last + 1), id, ...rest.slice(last + 1)]
+  const at = showingNow.filter((x) => x !== id).map((x) => rest.indexOf(x)).filter((i) => i >= 0)
+  const first = at.length ? Math.min(...at) : 0
+  const next = [...rest.slice(0, first), id, ...rest.slice(first)]
   try {
     localStorage.setItem(ORDER_KEY, JSON.stringify(next))
   } catch {
     /* storage blocked: the position just isn't kept */
   }
   write(read().filter((x) => x !== id)) // also announces the change
+}
+
+/**
+ * Ready-made arrangements of the account popup. Each is a list of hidden entries and an order; Settings, Language and
+ * Sign out are never hidden, whatever the list says.
+ */
+export type UserMenuPresetId = 'default' | 'compact' | 'developer'
+const NOT_LOCKED = USER_MENU_ITEMS.filter((x) => !LOCKED_USER_ITEMS.has(x))
+export const USER_MENU_PRESETS: Record<UserMenuPresetId, { hidden: UserMenuItem[]; order: OrderItem[] }> = {
+  default: { hidden: [...DEFAULT_HIDDEN_USER_ITEMS], order: [...ORDER_ITEMS] },
+  // The balance at the top, plus the three that always stay: Settings, Language and Sign out.
+  compact: { hidden: NOT_LOCKED.filter((x) => x !== 'balance'), order: [...ORDER_ITEMS] },
+  // Building against the API: API Keys, Usage and the docs first, name and email on top.
+  developer: {
+    hidden: ['balance', 'account', 'topup', 'billing', 'packages', 'support', 'appearance', 'redeem'],
+    order: ['keys', 'usage', 'docs', 'language', 'settings', 'account', 'topup', 'billing', 'packages', 'support', 'appearance', 'redeem'],
+  },
+}
+
+/** True when the popup is exactly this preset (the order of the hidden list doesn't matter). */
+export function matchesUserMenuPreset(id: UserMenuPresetId, hidden: readonly UserMenuItem[], order: readonly OrderItem[]) {
+  const p = USER_MENU_PRESETS[id]
+  return p.hidden.length === hidden.length && p.hidden.every((x) => hidden.includes(x)) && p.order.join('|') === order.join('|')
+}
+
+/** Puts a preset in place; `resetUserMenuEntries` has the undo snapshot in the editor. */
+export function applyUserMenuPreset(id: UserMenuPresetId) {
+  const p = USER_MENU_PRESETS[id]
+  try {
+    localStorage.setItem(ORDER_KEY, JSON.stringify(p.order))
+  } catch {
+    /* storage blocked: the order just isn't kept */
+  }
+  write([...p.hidden]) // also announces the change
 }
 
 /** The account menu's stored state, exactly as it is, so that a reset can be undone. */

@@ -4,6 +4,7 @@ import {
   ClockCounterClockwiseIcon,
   GiftIcon,
   KeyIcon,
+  PackageIcon,
   PlugsConnectedIcon,
   RocketLaunchIcon,
   WalletIcon,
@@ -22,6 +23,8 @@ export const HOME_CARD_META: Record<HomeCard, { label: MessageKey; icon: Icon }>
   activity: { label: 'home.cards.activity', icon: ClockCounterClockwiseIcon },
   api: { label: 'home.cards.api', icon: PlugsConnectedIcon },
   offers: { label: 'home.cards.offers', icon: GiftIcon },
+  free: { label: 'home.cards.free', icon: GiftIcon },
+  packages: { label: 'home.cards.packages', icon: PackageIcon },
 }
 
 export const SIZE_LABEL: Record<CardSize, MessageKey> = { sm: 'home.size.sm', md: 'home.size.md', lg: 'home.size.lg' }

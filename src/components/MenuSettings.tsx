@@ -21,7 +21,7 @@ import {
   type MenuPresetId,
 } from '../lib/menuPrefs'
 import { EditorNotices } from './EditorNotices'
-import { PrefButton, PrefGroup } from './PrefControls'
+import { PresetBar } from './PresetBar'
 
 export interface MenuGroupView {
   label: MessageKey | null
@@ -79,14 +79,8 @@ export function SidebarMenuEditor({ groups }: { groups: MenuGroupView[] }) {
       <EditorNotices notice={notice} onUndo={undo ? () => { undo(); setUndo(null) } : null} />
       <p className="text-sm text-kumo-subtle">{t('menuset.desc')}</p>
 
-      <div className="mt-4 mb-5 space-y-1.5">
-        <p className="text-xs font-medium tracking-wide text-kumo-subtle uppercase">{t('menued.presets')}</p>
-        <PrefGroup label={t('menued.presets')}>
-          {PRESETS.map((p) => (
-            <PrefButton key={p.id} active={active?.id === p.id} label={t(p.label)} onClick={() => applyPreset(p.id)}>{t(p.label)}</PrefButton>
-          ))}
-        </PrefGroup>
-        <p className="text-xs text-kumo-subtle">{t(active ? active.desc : 'menued.presetCustomDesc')}{!active && ` (${t('menued.presetCustom')})`}</p>
+      <div className="mt-4">
+        <PresetBar presets={PRESETS} active={active?.id} onApply={applyPreset} onReset={() => applyPreset('default')} />
       </div>
 
       <div className="space-y-3">

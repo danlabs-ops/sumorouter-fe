@@ -443,12 +443,8 @@ function FreeTokenRow({ a }: { a: FreeAllowance }) {
   )
 }
 
-/**
- * One panel for what saves money: free token quota (and the redeem box), then either the packages the user already
- * holds or, when there are none, the cheapest packages on offer.
- */
-export function OffersCard({ size }: { size: CardSize }) {
-  const { t } = useI18n()
+/** What the free-token and package cards share: the free allowances, the packages the user holds, or the cheapest on offer. */
+function useOffers() {
   const free = useQuery({ queryKey: ['free-tokens'], queryFn: () => api<FreeAllowance[]>('/me/free-tokens') })
   const pk = useQuery({ queryKey: ['packages'], queryFn: () => api<PackagesView>('/packages') })
   const freeItems = (free.data ?? [])
@@ -457,16 +453,24 @@ export function OffersCard({ size }: { size: CardSize }) {
     .slice(0, 3)
   const active = (pk.data?.owned ?? []).filter((p) => p.status === 'active').slice(0, 3)
   const picks = active.length ? [] : (pk.data?.packages ?? []).filter((p) => p.can_buy).sort((a, b) => a.price_nano - b.price_nano).slice(0, 3)
+  return { free, freeItems, active, picks }
+}
 
-  const freeColumn = (
+const SectionTitle = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
+  <p className="flex items-center gap-2 text-sm font-medium text-kumo-strong">{icon}{children}</p>
+)
+
+function FreeSection({ loading, items, titled }: { loading: boolean; items: FreeAllowance[]; titled: boolean }) {
+  const { t } = useI18n()
+  return (
     <div className="space-y-4">
-      <p className="flex items-center gap-2 text-sm font-medium text-kumo-strong"><GiftIcon size={16} />{t('home.free.title')}</p>
-      {free.isLoading ? (
+      {titled && <SectionTitle icon={<GiftIcon size={16} />}>{t('home.free.title')}</SectionTitle>}
+      {loading ? (
         <div className="flex justify-center py-4"><Loader /></div>
-      ) : freeItems.length === 0 ? (
+      ) : items.length === 0 ? (
         <Text variant="secondary" size="sm">{t('home.free.empty')}</Text>
       ) : (
-        freeItems.map((a) => <FreeTokenRow key={a.package_id} a={a} />)
+        items.map((a) => <FreeTokenRow key={a.package_id} a={a} />)
       )}
       {/* Codes also unlock packages that are not listed, so the box is always offered. */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kumo-hairline pt-3">
@@ -475,11 +479,18 @@ export function OffersCard({ size }: { size: CardSize }) {
       </div>
     </div>
   )
+}
 
-  const packageColumn =
-    active.length > 0 ? (
+type OwnedPackage = NonNullable<PackagesView['owned']>[number]
+type OfferPackage = NonNullable<PackagesView['packages']>[number]
+
+/** The user's active packages, else the cheapest on offer; null when there is neither. */
+function PackageSection({ active, picks, titled }: { active: OwnedPackage[]; picks: OfferPackage[]; titled: boolean }) {
+  const { t } = useI18n()
+  if (active.length > 0) {
+    return (
       <div className="space-y-4">
-        <p className="flex items-center gap-2 text-sm font-medium text-kumo-strong"><PackageIcon size={16} />{t('home.offers.active')}</p>
+        {titled && <SectionTitle icon={<PackageIcon size={16} />}>{t('home.offers.active')}</SectionTitle>}
         {active.map((p) => (
           <div key={p.id} className="space-y-1.5">
             <Text size="sm" bold>{p.name}</Text>
@@ -494,34 +505,72 @@ export function OffersCard({ size }: { size: CardSize }) {
         ))}
         <LinkButton href="/packages" variant="ghost" size="sm" icon={<ArrowRightIcon />}>{t('home.pkg.viewAll')}</LinkButton>
       </div>
-    ) : picks.length > 0 ? (
-      <div className="space-y-3">
-        <p className="flex items-center gap-2 text-sm font-medium text-kumo-strong"><PackageIcon size={16} />{t('home.pkg.title')}</p>
-        <Text variant="secondary" size="sm">{t('home.pkg.subtitle')}</Text>
-        <div className="grid gap-2">
-          {picks.map((p) => (
-            <Link key={p.id} to="/packages" className="flex items-center justify-between gap-3 rounded-lg border border-kumo-line p-3 transition-colors hover:border-kumo-brand hover:bg-kumo-tint">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-kumo-strong">{p.name}</span>
-                <span className="text-xs text-kumo-subtle">{t('home.pkg.tokens', { n: formatCompact(p.tokens) })} · {t('pkg.days', { n: p.valid_days })}</span>
-              </span>
-              <span className="shrink-0 font-mono text-base text-kumo-strong">{formatMoney(p.price_nano, p.epoch)}</span>
-            </Link>
-          ))}
-        </div>
-        <LinkButton href="/packages" variant="ghost" size="sm" icon={<ArrowRightIcon />}>{t('home.pkg.viewAll')}</LinkButton>
+    )
+  }
+  if (picks.length === 0) return null
+  return (
+    <div className="space-y-3">
+      {titled && <SectionTitle icon={<PackageIcon size={16} />}>{t('home.pkg.title')}</SectionTitle>}
+      <Text variant="secondary" size="sm">{t('home.pkg.subtitle')}</Text>
+      <div className="grid gap-2">
+        {picks.map((p) => (
+          <Link key={p.id} to="/packages" className="flex items-center justify-between gap-3 transition-colors rounded-lg border border-kumo-line p-3 hover:border-kumo-brand hover:bg-kumo-tint">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-kumo-strong">{p.name}</span>
+              <span className="text-xs text-kumo-subtle">{t('home.pkg.tokens', { n: formatCompact(p.tokens) })} · {t('pkg.days', { n: p.valid_days })}</span>
+            </span>
+            <span className="shrink-0 font-mono text-base text-kumo-strong">{formatMoney(p.price_nano, p.epoch)}</span>
+          </Link>
+        ))}
       </div>
-    ) : null
+      <LinkButton href="/packages" variant="ghost" size="sm" icon={<ArrowRightIcon />}>{t('home.pkg.viewAll')}</LinkButton>
+    </div>
+  )
+}
 
+/**
+ * One panel for what saves money: free token quota (and the redeem box), then either the packages the user already
+ * holds or, when there are none, the cheapest packages on offer. (The split mode shows the two as separate cards.)
+ */
+export function OffersCard({ size }: { size: CardSize }) {
+  const { t } = useI18n()
+  const { free, freeItems, active, picks } = useOffers()
+  const packageSection = active.length > 0 || picks.length > 0 ? <PackageSection active={active} picks={picks} titled /> : null
   return (
     <Panel
       title={<span className="inline-flex items-center gap-2"><GiftIcon size={18} />{t('home.offers.title')}</span>}
       actions={freeItems.length > 0 ? <LinkButton href="/free-tokens" variant="ghost" size="sm">{t('home.free.viewAll')}</LinkButton> : undefined}
     >
-      <div className={size === 'lg' && packageColumn ? 'grid gap-6 md:grid-cols-2' : 'space-y-6'}>
-        {freeColumn}
-        {packageColumn}
+      <div className={size === 'lg' && packageSection ? 'grid gap-6 md:grid-cols-2' : 'space-y-6'}>
+        <FreeSection loading={free.isLoading} items={freeItems} titled />
+        {packageSection}
       </div>
+    </Panel>
+  )
+}
+
+/** Split mode: the free token quota on its own. */
+export function FreeTokensCard() {
+  const { t } = useI18n()
+  const { free, freeItems } = useOffers()
+  return (
+    <Panel
+      title={<span className="inline-flex items-center gap-2"><GiftIcon size={18} />{t('home.free.title')}</span>}
+      actions={freeItems.length > 0 ? <LinkButton href="/free-tokens" variant="ghost" size="sm">{t('home.free.viewAll')}</LinkButton> : undefined}
+    >
+      <FreeSection loading={free.isLoading} items={freeItems} titled={false} />
+    </Panel>
+  )
+}
+
+/** Split mode: the packages on their own. */
+export function PackagesCard() {
+  const { t } = useI18n()
+  const { active, picks } = useOffers()
+  const section = active.length > 0 || picks.length > 0 ? <PackageSection active={active} picks={picks} titled={false} /> : null
+  return (
+    <Panel title={<span className="inline-flex items-center gap-2"><PackageIcon size={18} />{t(active.length > 0 ? 'home.offers.active' : 'home.pkg.title')}</span>}>
+      {section ?? <Text variant="secondary" size="sm">{t('home.pkg.none')}</Text>}
     </Panel>
   )
 }
@@ -545,5 +594,9 @@ export function renderHomeCard(id: HomeCard, size: CardSize, steps: SetupStep[])
       return <ApiCard size={size} />
     case 'offers':
       return <OffersCard size={size} />
+    case 'free':
+      return <FreeTokensCard />
+    case 'packages':
+      return <PackagesCard />
   }
 }
