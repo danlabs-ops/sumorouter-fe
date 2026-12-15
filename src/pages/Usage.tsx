@@ -108,10 +108,10 @@ function RequestLogs({ query, rate }: { query: string; rate?: number }) {
     placeholderData: keepPreviousData,
   })
   const logs = data?.items ?? []
-  const th = 'px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-kumo-subtle'
+  const th = 'px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wide text-kumo-subtle'
 
   return (
-    <LayerCard className="min-w-0">
+    <LayerCard className="tbl-edge min-w-0">
       <LayerCard.Secondary className="flex items-center justify-between">
         <span className="font-medium">{t('usage.logs')}</span>
         {data && <Text variant="secondary" size="xs">{t('usage.logsCount', { n: formatNumber(data.total) })}</Text>}
@@ -176,13 +176,13 @@ function RequestLogs({ query, rate }: { query: string; rate?: number }) {
                       onKeyDown={(e) => e.key === 'Enter' && setSelected(l.id)}
                       className="cursor-pointer transition-colors hover:bg-kumo-tint/60 focus-visible:bg-kumo-tint/60 focus-visible:outline-none"
                     >
-                      <td className="whitespace-nowrap px-3 py-2 text-xs text-kumo-subtle">{shortTime(l.created_at, tz)}</td>
-                      <td className="max-w-56 px-3 py-2"><span className="block truncate font-mono text-kumo-strong">{l.model_slug}</span></td>
-                      <td className="max-w-36 px-3 py-2"><KeyLabel log={l} /></td>
-                      <td className="px-3 py-2"><TokenFlow log={l} /></td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-kumo-subtle">{formatTps(l.tps)}</td>
-                      <td className="px-3 py-2"><CostStack nano={l.cost_nano} epoch={l.epoch} rate={rate} /></td>
-                      <td className="whitespace-nowrap px-3 py-2">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-kumo-subtle">{shortTime(l.created_at, tz)}</td>
+                      <td className="max-w-56 px-4 py-3"><span className="block truncate font-mono text-kumo-strong">{l.model_slug}</span></td>
+                      <td className="max-w-36 px-4 py-3"><KeyLabel log={l} /></td>
+                      <td className="px-4 py-3"><TokenFlow log={l} /></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-kumo-subtle">{formatTps(l.tps)}</td>
+                      <td className="px-4 py-3"><CostStack nano={l.cost_nano} epoch={l.epoch} rate={rate} /></td>
+                      <td className="whitespace-nowrap px-4 py-3">
                         <span className="inline-flex items-center gap-1.5">
                           <StatusDot log={l} />
                           {l.streamed && <LightningIcon size={12} className="text-kumo-subtle" aria-label="stream" />}
@@ -195,7 +195,7 @@ function RequestLogs({ query, rate }: { query: string; rate?: number }) {
             </div>
 
             {data && data.total > PER_PAGE && (
-              <div className="flex justify-center border-t border-kumo-hairline px-4 py-2.5 sm:justify-end">
+              <div className="flex justify-center border-t border-kumo-hairline px-5 py-3 sm:justify-end">
                 <Pagination page={page} setPage={setPage} perPage={PER_PAGE} totalCount={data.total} />
               </div>
             )}

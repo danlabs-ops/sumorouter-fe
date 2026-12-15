@@ -354,7 +354,7 @@ function ModelTable({ models, sort, onSort }: { models: PublicModel[]; sort: Col
   const head = { sort, onSort }
   const num = 'text-right font-mono text-sm text-kumo-strong'
   return (
-    <LayerCard>
+    <LayerCard className="tbl-edge">
       <LayerCard.Primary className="p-0">
         <Table>
           <Table.Header>

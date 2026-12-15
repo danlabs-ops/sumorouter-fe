@@ -87,7 +87,7 @@ export function TicketTable({ data, page, setPage, hrefFor, empty }: {
         </Table>
       </div>
       {(data?.total ?? 0) > TICKETS_PER_PAGE && (
-        <div className="flex justify-end p-3">
+        <div className="flex justify-end px-5 py-3">
           <Pagination page={page} setPage={setPage} perPage={TICKETS_PER_PAGE} totalCount={data?.total ?? 0} />
         </div>
       )}

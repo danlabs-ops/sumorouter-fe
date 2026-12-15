@@ -34,3 +34,7 @@ body {
 .md table { @apply w-full border-collapse text-left text-xs; }
 .md th, .md td { @apply border border-kumo-hairline px-2 py-1; }
 .md th { @apply bg-kumo-tint font-semibold; }
+
+/* Tables sit edge to edge in their card, so the first and last columns get extra room at the card's edges. */
+.tbl-edge table tr > :first-child { padding-left: 1.25rem; }
+.tbl-edge table tr > :last-child { padding-right: 1.25rem; }

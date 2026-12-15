@@ -123,7 +123,7 @@ function MyTickets() {
   })
   return (
     <Panel title={t('tickets.mine')} actions={<NewTicketDialog />} flush>
-      <div className="px-4 pt-2">
+      <div className="px-5 pt-3">
         <TicketFilterTabs
           value={status}
           counts={data?.counts}

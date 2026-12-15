@@ -506,7 +506,7 @@ export default function Credits() {
             </Table>
           )}
           {data && data.total > TOPUPS_PER_PAGE && (
-            <div className="flex justify-center border-t border-kumo-hairline px-4 py-2.5 sm:justify-end">
+            <div className="flex justify-center border-t border-kumo-hairline px-5 py-3 sm:justify-end">
               <Pagination page={page} setPage={setPage} perPage={TOPUPS_PER_PAGE} totalCount={data.total} />
             </div>
           )}
@@ -584,7 +584,7 @@ function Transactions() {
         </Table>
       )}
       {data && data.total > TX_PER_PAGE && (
-        <div className="flex justify-center border-t border-kumo-hairline px-4 py-2.5 sm:justify-end">
+        <div className="flex justify-center border-t border-kumo-hairline px-5 py-3 sm:justify-end">
           <Pagination page={page} setPage={setPage} perPage={TX_PER_PAGE} totalCount={data.total} />
         </div>
       )}

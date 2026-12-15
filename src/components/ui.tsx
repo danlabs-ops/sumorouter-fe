@@ -63,7 +63,7 @@ export function Panel({ title, actions, children, className, flush, footer }: {
   footer?: ReactNode
 }) {
   return (
-    <LayerCard className={className}>
+    <LayerCard className={`tbl-edge ${className ?? ''}`}>
       {(title || actions) && (
         <LayerCard.Secondary className="flex min-h-10 items-center justify-between gap-2">
           <span className="font-medium">{title}</span>

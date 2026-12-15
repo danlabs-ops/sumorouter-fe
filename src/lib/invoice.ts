@@ -42,9 +42,11 @@ export function invoiceHtml(d: InvoiceData, l: InvoiceLabels, lang: string) {
 <html lang="${esc(lang)}"><head><meta charset="utf-8">
 <title>${esc(`${l.title} ${d.number}`)}</title>
 <style>
-  @page { size: A4; margin: 18mm; }
+  /* The page margin is zero on purpose: the print dialog's "Margins" choice can override @page, which left the text at the paper's edge,
+     and a zero margin also keeps the browser's own header and footer (date, title, address) off the page. The room comes from the padding. */
+  @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  body { font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111; margin: 0; }
+  body { font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111; margin: 0; padding: 18mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 16px; }
   .brand { font-size: 20px; font-weight: 700; }
   .muted { color: #666; }
