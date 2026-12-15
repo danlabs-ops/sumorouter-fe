@@ -47,7 +47,7 @@ import { RedeemDialog } from './RedeemDialog'
 import { PrefButton, PrefGroup } from './PrefControls'
 import { Logo } from './ui'
 
-function ThemeToggle() {
+export function ThemeToggle() {
   const { isDark, toggle } = useColorMode()
   const { t } = useI18n()
   return (
@@ -63,7 +63,7 @@ function ThemeToggle() {
   )
 }
 
-function LanguageMenu() {
+export function LanguageMenu() {
   const { lang, setLang, t } = useI18n()
   return (
     <DropdownMenu>
