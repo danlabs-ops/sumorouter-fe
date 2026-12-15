@@ -1,3 +1,4 @@
+import { nameOf } from '../lib/displayName'
 import { Button, Input, Text } from '@cloudflare/kumo'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -14,11 +15,11 @@ function ProfilePanel() {
   const { me } = useAuth()
   const qc = useQueryClient()
   const toast = useToast()
-  const [name, setName] = useState(me?.name ?? '')
+  const [name, setName] = useState(nameOf(me))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   if (!me) return null
-  const dirty = name.trim() !== me.name
+  const dirty = name.trim() !== nameOf(me)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)

@@ -1,3 +1,4 @@
+import { nameOf } from '../lib/displayName'
 import { Badge, Banner, Button, Dialog, Empty, Input, LayerCard, LinkButton, Pagination, Table, Tabs, Text } from '@cloudflare/kumo'
 import { ArrowSquareOutIcon, ClockIcon, DownloadSimpleIcon, PlusIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -266,7 +267,7 @@ function useInvoice() {
   const brand = useBranding()
   const open = (d: Omit<InvoiceData, 'billedTo' | 'seller'>) => {
     const html = invoiceHtml(
-      { ...d, billedTo: { name: me?.name ?? '', email: me?.email ?? '' }, seller: { name: brand.site_name, url: brand.site_url } },
+      { ...d, billedTo: { name: nameOf(me), email: me?.email ?? '' }, seller: { name: brand.site_name, url: brand.site_url } },
       {
         title: t('invoice.title'),
         number: t('invoice.number'),

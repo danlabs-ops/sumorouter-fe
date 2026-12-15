@@ -1,3 +1,4 @@
+import { nameOf } from '../lib/displayName'
 import { Breadcrumbs, Button, DropdownMenu, LinkButton, Loader, Sidebar, useSidebar } from '@cloudflare/kumo'
 import {
   PuzzlePieceIcon,
@@ -115,9 +116,12 @@ function UserMenu() {
   const menuOrder = useUserMenuOrder()
   const shows = (id: string) => !(hiddenItems as string[]).includes(id)
   if (!me) return null
-  const initial = (me.name || me.email).charAt(0).toUpperCase()
+  const fullName = nameOf(me)
+  const initial = (fullName || me.email).charAt(0).toUpperCase()
   // The text beside the avatar. A name that isn't filled in falls back to the email, so it is never empty.
-  const buttonText = userLabel === 'account' ? t('user.account') : userLabel === 'name' ? me.name?.trim() || me.email : me.email
+  const buttonText = userLabel === 'account' ? t('user.account') : userLabel === 'name' ? fullName || me.email : me.email
+  // Top of the popup. With no name on the account the email stands in for it, once: in the name's place when the email line is off, as the main line when it is on.
+  const nameLine = shows('name') ? fullName || (shows('email') ? '' : me.email) : ''
   // Appearance and Language are controls; everything else is a link to a page.
   const isControl = (id: OrderItem) => id === 'appearance' || id === 'language'
   const entries = menuOrder.filter(shows).filter(available)
@@ -189,17 +193,21 @@ function UserMenu() {
           <>
             <DropdownMenu.Group>
               {/* Kumo indents a label 32px when the menu has icons (to line up with the item text). These lines carry no icon, so they sit flush with the icon column instead. */}
-              <DropdownMenu.Label className="pl-2!">
-                {shows('name') && <span className="block">{me.name || t('user.account')}</span>}
-                {shows('email') && <span className="block font-normal text-kumo-subtle">{me.email}</span>}
-                {/* The same figure as the balance button beside the bell. */}
-                {shows('balance') && (
-                  <span className="flex items-center justify-between gap-6 font-normal text-kumo-subtle">
+              {(shows('name') || shows('email')) && (
+                <DropdownMenu.Label className="pl-2!">
+                  {nameLine && <span className="block">{nameLine}</span>}
+                  {shows('email') && <span className={nameLine ? 'block font-normal text-kumo-subtle' : 'block'}>{me.email}</span>}
+                </DropdownMenu.Label>
+              )}
+              {/* The same figure as the balance button beside the bell, and a way to the billing page. */}
+              {shows('balance') && (
+                <DropdownMenu.Item icon={WalletIcon} onClick={() => navigate('/billing')}>
+                  <span className="flex w-full items-center justify-between gap-6">
                     {t('home.stat.balance')}
                     <span className="font-mono text-kumo-strong">{formatBalance(me.balance_nano)}</span>
                   </span>
-                )}
-              </DropdownMenu.Label>
+                </DropdownMenu.Item>
+              )}
             </DropdownMenu.Group>
             <DropdownMenu.Separator />
           </>

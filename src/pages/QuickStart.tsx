@@ -1,3 +1,4 @@
+import { firstNameOf } from '../lib/displayName'
 import { Banner, Button, ClipboardText, LayerCard, LinkButton, Meter, Select, Tabs, Text } from '@cloudflare/kumo'
 import {
   ArrowRightIcon,
@@ -205,7 +206,7 @@ export default function QuickStart() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        title={me?.name ? t('qs.greeting', { name: me.name.split(' ')[0] }) : t('nav.quickstart')}
+        title={firstNameOf(me) ? t('qs.greeting', { name: firstNameOf(me) }) : t('nav.quickstart')}
         description={t('qs.subtitle')}
       />
 
