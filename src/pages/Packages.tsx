@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ModelChips } from '../components/ModelChips'
 import { PackageModels, PackageStatusBadge, Tokens } from '../components/Packages'
-import { DIALOG_FIT, DialogShell, ErrorBanner, PageHeader, Panel, useToast } from '../components/ui'
+import { ConfirmButton, DIALOG_FIT, DialogShell, ErrorBanner, PageHeader, Panel, useToast } from '../components/ui'
 import { PaymentMethodPicker } from '../components/PaymentMethodPicker'
 import { billingMethods, defaultMethod, methodKey, methodLabel, minorPerUnit, processingFee } from '../lib/payment'
 import { useI18n } from '../i18n'
@@ -287,17 +287,18 @@ export default function Packages() {
                 ) : pending.payment_code ? (
                   <QrDialog key={pending.order_id} topup={pending} />
                 ) : null}
-                <Button
+                <ConfirmButton
                   size="sm"
                   variant="ghost"
                   icon={<XIcon />}
                   loading={cancel.isPending}
-                  onClick={() => {
-                    if (window.confirm(t('credits.cancelConfirm'))) cancel.mutate(pending.order_id)
-                  }}
+                  title={t('credits.cancelTitle')}
+                  description={t('credits.cancelConfirm')}
+                  confirmLabel={t('credits.cancelPayment')}
+                  onConfirm={() => cancel.mutate(pending.order_id)}
                 >
                   {t('credits.cancel')}
-                </Button>
+                </ConfirmButton>
               </div>
             }
           />

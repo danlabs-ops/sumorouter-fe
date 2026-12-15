@@ -3,7 +3,7 @@ import { Badge, Banner, Button, Dialog, Empty, Input, LayerCard, LinkButton, Pag
 import { ArrowSquareOutIcon, ClockIcon, DownloadSimpleIcon, PlusIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { DIALOG_FIT, ErrorBanner, PageHeader, Panel, StatusBadge, useToast } from '../components/ui'
+import { ConfirmButton, DIALOG_FIT, ErrorBanner, PageHeader, Panel, StatusBadge, useToast } from '../components/ui'
 import { LowBalanceAlertButton } from '../components/LowBalanceAlert'
 import { RedeemDialog } from '../components/RedeemDialog'
 import { PaymentMethodPicker } from '../components/PaymentMethodPicker'
@@ -375,17 +375,18 @@ export default function Credits() {
     onError: toast.error,
   })
   const cancelButton = (orderId: string) => (
-    <Button
+    <ConfirmButton
       size="sm"
       variant="ghost"
       icon={<XIcon />}
       loading={cancel.isPending && cancel.variables === orderId}
-      onClick={() => {
-        if (window.confirm(t('credits.cancelConfirm'))) cancel.mutate(orderId)
-      }}
+      title={t('credits.cancelTitle')}
+      description={t('credits.cancelConfirm')}
+      confirmLabel={t('credits.cancelPayment')}
+      onConfirm={() => cancel.mutate(orderId)}
     >
       {t('credits.cancel')}
-    </Button>
+    </ConfirmButton>
   )
 
   return (
@@ -474,7 +475,11 @@ export default function Credits() {
                     <Table.Cell><Text variant="secondary" size="sm">{formatDate(x.created_at)}</Text></Table.Cell>
                     <Table.Cell className="max-w-56">
                       <OrderPurpose kind={x.kind} packageName={x.package_name} />
-                      {x.method && <span className="block text-xs text-kumo-subtle">{t(`method.${x.method}` as MessageKey)}</span>}
+                      {x.method && (
+                        <div className="mt-1">
+                          <Badge variant="outline">{t(`method.${x.method}` as MessageKey)}</Badge>
+                        </div>
+                      )}
                     </Table.Cell>
                     <Table.Cell>{formatPaid(x)}</Table.Cell>
                     <Table.Cell>

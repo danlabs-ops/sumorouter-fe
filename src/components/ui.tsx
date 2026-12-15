@@ -171,7 +171,7 @@ export function DialogShell({ title, children, footer, onSubmit }: {
 export const isImplicitDismiss = (details?: { reason?: string }) => details?.reason === 'outside-press' || details?.reason === 'escape-key'
 
 /** A button that asks for confirmation in a Kumo Dialog before running `onConfirm`. */
-export function ConfirmButton({ title, description, confirmLabel, onConfirm, children, variant = 'secondary-destructive', confirmVariant = 'destructive', size = 'sm', icon, disabled }: {
+export function ConfirmButton({ title, description, confirmLabel, onConfirm, children, variant = 'secondary-destructive', confirmVariant = 'destructive', size = 'sm', icon, disabled, loading }: {
   title: string
   description: ReactNode
   confirmLabel?: string
@@ -183,6 +183,8 @@ export function ConfirmButton({ title, description, confirmLabel, onConfirm, chi
   size?: ButtonSize
   icon?: ReactNode
   disabled?: boolean
+  /** Spinner on the trigger while the action runs. */
+  loading?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const { t } = useI18n()
@@ -191,9 +193,9 @@ export function ConfirmButton({ title, description, confirmLabel, onConfirm, chi
       <Dialog.Trigger
         render={(p) =>
           children ? (
-            <Button {...p} variant={variant} size={size} icon={icon} disabled={disabled}>{children}</Button>
+            <Button {...p} variant={variant} size={size} icon={icon} disabled={disabled} loading={loading}>{children}</Button>
           ) : (
-            <Button {...p} variant={variant} size={size} icon={icon} disabled={disabled} shape="square" aria-label={title} />
+            <Button {...p} variant={variant} size={size} icon={icon} disabled={disabled} loading={loading} shape="square" aria-label={title} />
           )
         }
       />
