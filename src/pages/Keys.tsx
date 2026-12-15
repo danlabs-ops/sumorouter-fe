@@ -161,6 +161,17 @@ export function ModelChecklist({ value, onChange }: { value: string[]; onChange:
 
 const OWN_KEYS: QueryKey[] = [['keys']]
 
+/** Five ideas for a new key's name; the first three that aren't taken yet are offered. */
+const NAME_SUGGESTIONS = ['production', 'development', 'staging', 'testing', 'personal'] as const
+const SUGGESTIONS_SHOWN = 3
+
+/** The names already in use (lower case), from a key list in any of the shapes the server may answer with. */
+function takenNames(res: unknown): Set<string> {
+  const box = res as { items?: unknown; data?: unknown } | null
+  const list = Array.isArray(res) ? res : Array.isArray(box?.items) ? box.items : Array.isArray(box?.data) ? box.data : []
+  return new Set(list.map((k: { name?: unknown } | null) => String(k?.name ?? '').trim().toLowerCase()))
+}
+
 /**
  * Create or edit a key. Admins reuse it for another user's keys by passing
  * `basePath` (e.g. `/admin/users/{id}/keys`), the queries to refresh, and the
@@ -181,6 +192,16 @@ export function KeyDialog({ apiKey, trigger, basePath = '/keys', invalidate = OW
   const [form, setForm] = useState<KeyForm>(toForm(apiKey))
   const [created, setCreated] = useState<string | null>(null)
   const set = <K extends keyof KeyForm>(k: K, v: KeyForm[K]) => setForm((f) => ({ ...f, [k]: v }))
+
+  // Names already used, so a suggestion that is taken gives way to the next one. If the list can't be read, nothing is filtered out.
+  const { data: existing } = useQuery({
+    queryKey: ['key-names', basePath],
+    queryFn: () => api<unknown>(`${basePath}?limit=100&offset=0`),
+    enabled: open && !editing && !created,
+    retry: false,
+  })
+  const taken = takenNames(existing)
+  const suggestions = NAME_SUGGESTIONS.filter((n) => !taken.has(n)).slice(0, SUGGESTIONS_SHOWN)
 
   const save = useMutation({
     // Create returns the full key once; update returns the key view.
@@ -249,7 +270,17 @@ export function KeyDialog({ apiKey, trigger, basePath = '/keys', invalidate = OW
           >
           <div className="space-y-5">
             {owner && <Banner variant="default" description={t('adminKeys.notice', { email: owner })} />}
-            <Input label={t('keys.name')} placeholder={t('keys.namePlaceholder')} required value={form.name} onChange={(e) => set('name', e.target.value)} />
+            <div className="space-y-2">
+              <Input label={t('keys.name')} placeholder={t('keys.namePlaceholder')} required value={form.name} onChange={(e) => set('name', e.target.value)} />
+              {!editing && suggestions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-kumo-subtle">{t('keys.suggestions')}</span>
+                  {suggestions.map((n) => (
+                    <Button key={n} type="button" size="sm" variant={form.name.trim().toLowerCase() === n ? 'primary' : 'secondary'} onClick={() => set('name', n)}>{n}</Button>
+                  ))}
+                </div>
+              )}
+            </div>
             <Input
               label={t('keys.limit', { cur: currencyCode() })}
               required={false}
