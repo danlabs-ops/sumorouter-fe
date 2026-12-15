@@ -10,6 +10,7 @@ import {
   SquaresFourIcon,
   ListBulletsIcon,
   LifebuoyIcon,
+  MegaphoneIcon,
   PackageIcon,
   GiftIcon,
   CaretDownIcon,
@@ -324,6 +325,7 @@ const NAV: { label: MessageKey | null; items: NavItem[] }[] = [
   {
     label: 'nav.group.manage',
     items: [
+      { to: '/announcements', label: 'nav.announcements', icon: MegaphoneIcon },
       { to: '/affiliate', label: 'nav.affiliate', icon: HandshakeIcon, affiliate: true },
       { to: '/support', label: 'nav.support', icon: LifebuoyIcon, support: true },
       { to: '/preferences', label: 'nav.preferences', icon: GearSixIcon },
@@ -454,6 +456,8 @@ function AppHeader() {
   const { pathname } = useLocation()
   const { isMobile } = useSidebar()
   const { hidden, setHidden } = useContext(SidebarHiddenCtx)
+  // The balance lives in one place: the account menu when it is switched on there, the bar otherwise.
+  const balanceInMenu = !useHiddenUserMenuItems().includes('balance')
 
   const group = NAV.find((g) => leaves(g.items).some((i) => isActive(pathname, i.to)))
   const page = group && leaves(group.items).find((i) => isActive(pathname, i.to))
@@ -480,10 +484,12 @@ function AppHeader() {
           <Breadcrumbs.Current>{t(page.label)}</Breadcrumbs.Current>
         </Breadcrumbs>
       )}
-      <div className="ml-auto flex items-center gap-1">
-        <LinkButton href="/billing" variant="outline" size="sm" icon={<WalletIcon />} title={t('header.balance')} className="mr-1">
+      <div className="ml-auto flex items-center gap-3">
+        {!balanceInMenu && (
+          <LinkButton href="/billing" variant="outline" size="sm" icon={<WalletIcon />} title={t('header.balance')}>
           <span className="font-mono">{formatBalance(me?.balance_nano ?? 0)}</span>
         </LinkButton>
+        )}
         <NotificationBell />
         <UserMenu />
       </div>
@@ -627,7 +633,7 @@ export function AppLayout() {
       <div key={`${billing?.currency ?? ''}:${billing?.epoch ?? 0}`} ref={scroller} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <AppHeader />
         {/* The playground fills the whole content area, edge to edge. */}
-        <main className={`mx-auto w-full flex-1 ${pathname === '/playground' ? '' : 'max-w-6xl px-4 py-8 sm:px-6'}`}>
+        <main className={`mx-auto w-full flex-1 ${pathname === '/playground' ? 'flex min-h-0 flex-col' : 'max-w-6xl px-4 py-8 sm:px-6'}`}>
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>

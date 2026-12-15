@@ -641,7 +641,8 @@ function PlaygroundView({ userId }: { userId: string }) {
 
   return (
     // Edge to edge under the app header; history and parameters are side panels split by hairlines.
-    <div className="flex h-[calc(100dvh-58px)] bg-kumo-base">
+    // It fills what the layout leaves under the header and above the phone's bottom bar, so the text box and model picker stay in view while the thread scrolls.
+    <div className="flex min-h-0 flex-1 bg-kumo-base">
       {isDesktop && showHistory && (
         <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-r border-kumo-hairline bg-kumo-recessed/40">
           <div className="flex h-12 shrink-0 items-center border-b border-kumo-hairline px-4 font-medium">{t('pg.history')}</div>
